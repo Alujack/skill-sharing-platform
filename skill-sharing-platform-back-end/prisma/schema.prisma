@@ -1,0 +1,404 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         Int      @id @default(autoincrement())
+  email      String   @unique
+  password   String
+  role       UserRole @default(User)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  isVerified Boolean  @default(false)
+  profileImage String?
+  student     Student?
+  instructor  Instructor?
+  notifications Notification[]
+}
+
+enum UserRole {
+  Admin
+  Instructor
+  User
+  Student
+}
+
+model Student {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  name      String?
+  phone     String?
+  createdAt DateTime @default(now())
+
+  user           User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  enrollments    Enrollment[]
+  wishlists      Wishlist[]
+  reviews        Review[]
+  courseProgress  CourseProgress[]
+  lessonProgress LessonProgress[]
+  cartItems      CartItem[]
+  notes          StudentNote[]
+  certificates   Certificate[]
+  questions      QAQuestion[]
+  answers        QAAnswer[]
+}
+
+model Instructor {
+  id          Int      @id @default(autoincrement())
+  userId      Int      @unique
+  name        String
+  bio         String?
+  phone       String?
+  profileImage String?
+  website     String?
+  specialization String?
+  isApproved  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  courses    Course[]
+  earnings   InstructorEarning[]
+}
+
+model Course {
+  id           Int          @id @default(autoincrement())
+  title        String
+  subtitle     String?
+  description  String
+  price        Float
+  discountPrice Float?
+  instructorId Int
+  categoryId   Int
+  thumbnail    String?
+  previewVideoUrl String?
+  language     String       @default("English")
+  level        CourseLevel  @default(Beginner)
+  isApproved   Boolean      @default(false)
+  isPublished  Boolean      @default(false)
+  totalDuration Int         @default(0)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  instructor     Instructor       @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+  category       Category         @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  sections       Section[]
+  lessons        Lesson[]
+  enrollments    Enrollment[]
+  wishlists      Wishlist[]
+  reviews        Review[]
+  courseProgress  CourseProgress[]
+  cartItems      CartItem[]
+  objectives     CourseObjective[]
+  requirements   CourseRequirement[]
+  coupons        Coupon[]
+  certificates   Certificate[]
+  questions      QAQuestion[]
+  announcements  CourseAnnouncement[]
+}
+
+enum CourseLevel {
+  Beginner
+  Intermediate
+  Advanced
+  AllLevels
+}
+
+model Section {
+  id        Int      @id @default(autoincrement())
+  title     String
+  position  Int      @default(0)
+  courseId   Int
+  createdAt DateTime @default(now())
+
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  icon        String?
+  courses     Course[]
+}
+
+model Lesson {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  videoUrl    String
+  duration    Int      @default(0)
+  position    Int      @default(0)
+  isFreePreview Boolean @default(false)
+  courseId     Int
+  sectionId   Int?
+  createdAt   DateTime @default(now())
+
+  course          Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  section         Section?         @relation(fields: [sectionId], references: [id], onDelete: SetNull)
+  lessonProgress  LessonProgress[]
+  notes           StudentNote[]
+}
+
+model Enrollment {
+  id        Int      @id @default(autoincrement())
+  courseId  Int
+  studentId Int
+  pricePaid Float    @default(0)
+  paymentMethod String?
+  createdAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+}
+
+model Wishlist {
+  id        Int      @id @default(autoincrement())
+  courseId  Int
+  studentId Int
+  createdAt DateTime @default(now())
+
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+}
+
+// ===================== NEW UDEMY-LIKE MODELS =====================
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  rating    Float
+  comment   String?
+  courseId   Int
+  studentId Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+}
+
+model CourseProgress {
+  id              Int      @id @default(autoincrement())
+  courseId         Int
+  studentId        Int
+  completedLessons Int     @default(0)
+  totalLessons     Int     @default(0)
+  progressPercent  Float   @default(0)
+  lastAccessedAt   DateTime @default(now())
+  isCompleted      Boolean  @default(false)
+  completedAt      DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+}
+
+model LessonProgress {
+  id         Int      @id @default(autoincrement())
+  lessonId   Int
+  studentId  Int
+  isCompleted Boolean @default(false)
+  watchTime   Int     @default(0)
+  completedAt DateTime?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  lesson  Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, lessonId])
+}
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  courseId  Int
+  studentId Int
+  createdAt DateTime @default(now())
+
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+}
+
+model Coupon {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  discount    Float
+  discountType DiscountType @default(Percentage)
+  courseId    Int?
+  maxUses     Int      @default(100)
+  usedCount   Int      @default(0)
+  isActive    Boolean  @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime @default(now())
+
+  course Course? @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+enum DiscountType {
+  Percentage
+  Fixed
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String
+  message   String
+  type      NotificationType @default(General)
+  isRead    Boolean  @default(false)
+  link      String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+enum NotificationType {
+  General
+  Enrollment
+  CourseApproval
+  InstructorApproval
+  Review
+  Certificate
+  Announcement
+  Payment
+}
+
+model Certificate {
+  id            Int      @id @default(autoincrement())
+  certificateId String   @unique @default(cuid())
+  courseId       Int
+  studentId      Int
+  issuedAt      DateTime @default(now())
+
+  course  Course  @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, courseId])
+}
+
+model CourseObjective {
+  id       Int    @id @default(autoincrement())
+  text     String
+  position Int    @default(0)
+  courseId  Int
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model CourseRequirement {
+  id       Int    @id @default(autoincrement())
+  text     String
+  position Int    @default(0)
+  courseId  Int
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model QAQuestion {
+  id        Int      @id @default(autoincrement())
+  title     String
+  body      String
+  courseId  Int
+  studentId Int
+  isResolved Boolean @default(false)
+  upvotes   Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course  Course     @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  student Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  answers QAAnswer[]
+}
+
+model QAAnswer {
+  id         Int      @id @default(autoincrement())
+  body       String
+  questionId Int
+  studentId  Int
+  isInstructorAnswer Boolean @default(false)
+  upvotes    Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  question QAQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  student  Student    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model StudentNote {
+  id        Int      @id @default(autoincrement())
+  content   String
+  timestamp Int      @default(0)
+  lessonId  Int
+  studentId Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lesson  Lesson  @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+}
+
+model CourseAnnouncement {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  courseId  Int
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+}
+
+model InstructorEarning {
+  id           Int      @id @default(autoincrement())
+  instructorId Int
+  amount       Float
+  courseId     Int?
+  type         EarningType @default(CourseSale)
+  description  String?
+  createdAt    DateTime @default(now())
+
+  instructor Instructor @relation(fields: [instructorId], references: [id], onDelete: Cascade)
+}
+
+enum EarningType {
+  CourseSale
+  Refund
+  Payout
+}
+
+model Payment {
+  id            Int           @id @default(autoincrement())
+  userId        Int
+  amount        Float
+  currency      String        @default("USD")
+  status        PaymentStatus @default(Pending)
+  paymentMethod String?
+  transactionId String?       @unique
+  couponCode    String?
+  discountAmount Float        @default(0)
+  courseIds      Int[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+enum PaymentStatus {
+  Pending
+  Completed
+  Failed
+  Refunded
+}

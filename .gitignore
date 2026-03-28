@@ -1,0 +1,53 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Build outputs
+.next/
+out/
+dist/
+build/
+
+# Prisma
+skill-sharing-platform-back-end/prisma/*.db
+
+# Uploads & videos (user content)
+skill-sharing-platform-back-end/uploads/
+skill-sharing-platform-back-end/src/videos/
+
+# Flutter
+skill_sharing_platform/.dart_tool/
+skill_sharing_platform/.flutter-plugins
+skill_sharing_platform/.flutter-plugins-dependencies
+skill_sharing_platform/build/
+skill_sharing_platform/.packages
+skill_sharing_platform/android/.gradle/
+skill_sharing_platform/android/app/build/
+skill_sharing_platform/ios/Pods/
+skill_sharing_platform/ios/.symlinks/
+skill_sharing_platform/.pub-cache/
+skill_sharing_platform/pubspec.lock
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+*.pem
+
+# Firebase
+skill-sharing-platform-back-end/functions/node_modules/
